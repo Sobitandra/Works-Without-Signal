@@ -5,13 +5,13 @@ import '../data/sync_stub.dart';
 import '../data/visit_store.dart';
 import '../models/shop_visit.dart';
 
-typedef StoreOpener = Future<VisitStore> Function();
+typedef StoreOpener = Future<VisitStoreBackend> Function();
 
 class VisitState extends ChangeNotifier {
   VisitState({required this.openStore, required this.stub});
   final StoreOpener openStore;
   final SyncStub stub;
-  VisitStore? _store;
+  VisitStoreBackend? _store;
   List<ShopVisit> visits = [];
   bool loading = true;
   bool syncing = false;
@@ -75,8 +75,11 @@ class VisitState extends ChangeNotifier {
           await stub.send(visit.id, noSignal: simulateNoSignal);
           await store.setStatus(visit.id, SyncStatus.synced);
         } catch (_) {
-          await store.setStatus(visit.id, SyncStatus.failed,
-              attempts: visit.attemptCount + 1);
+          await store.setStatus(
+            visit.id,
+            SyncStatus.failed,
+            attempts: visit.attemptCount + 1,
+          );
         }
         visits = await store.all();
         notifyListeners();
