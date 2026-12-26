@@ -209,16 +209,23 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    icon: _saving
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: theme.colorScheme.onPrimary,
+                    icon: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: _saving
+                          ? SizedBox(
+                              key: const ValueKey('saving-icon'),
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.save_outlined,
+                              key: ValueKey('save-icon'),
                             ),
-                          )
-                        : const Icon(Icons.save_outlined),
+                    ),
                     label: Text(_saving ? 'Saving…' : 'Save visit'),
                   ),
                 ],

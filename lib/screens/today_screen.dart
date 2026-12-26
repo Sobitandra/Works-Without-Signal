@@ -68,71 +68,85 @@ class TodayScreen extends StatelessWidget {
         ),
         body: SafeArea(
           top: false,
-          child: state.loading
-              ? const Center(child: CircularProgressIndicator())
-              : state.error != null && state.visits.isEmpty
-              ? _ErrorState(
-                  message: state.error!,
-                  onRetry: state.initialize,
-                )
-              : RefreshIndicator(
-                  onRefresh: state.initialize,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                        children: [
-                          _SyncControlPanel(
-                            todayCount: todaysVisits.length,
-                            pendingCount: pendingCount,
-                            failedCount: failedCount,
-                            simulateNoSignal: state.simulateNoSignal,
-                            syncing: state.syncing,
-                            canSync: canSync,
-                            onToggleNoSignal: state.setNoSignal,
-                            onSync: state.sync,
-                          ),
-                          if (todaysVisits.isEmpty && earlier.isEmpty)
-                            const _EmptyState()
-                          else ...[
-                            if (todaysVisits.isNotEmpty) ...[
-                              _SectionHeader(
-                                title: 'Today',
-                                count: todaysVisits.length,
-                              ),
-                              for (var i = 0; i < todaysVisits.length; i++) ...[
-                                _VisitTile(
-                                  visit: todaysVisits[i],
-                                  isToday: true,
-                                  onRetry: state.retry,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: state.loading && state.visits.isEmpty
+                ? const Center(
+                    key: ValueKey('loading'),
+                    child: CircularProgressIndicator(),
+                  )
+                : state.error != null && state.visits.isEmpty
+                ? _ErrorState(
+                    key: const ValueKey('error'),
+                    message: state.error!,
+                    onRetry: state.initialize,
+                  )
+                : RefreshIndicator(
+                    key: const ValueKey('content'),
+                    onRefresh: state.initialize,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                          children: [
+                            _SyncControlPanel(
+                              todayCount: todaysVisits.length,
+                              pendingCount: pendingCount,
+                              failedCount: failedCount,
+                              simulateNoSignal: state.simulateNoSignal,
+                              syncing: state.syncing,
+                              canSync: canSync,
+                              onToggleNoSignal: state.setNoSignal,
+                              onSync: state.sync,
+                            ),
+                            if (todaysVisits.isEmpty && earlier.isEmpty)
+                              const _EmptyState()
+                            else ...[
+                              if (todaysVisits.isNotEmpty) ...[
+                                _SectionHeader(
+                                  title: 'Today',
+                                  count: todaysVisits.length,
                                 ),
-                                if (i != todaysVisits.length - 1)
-                                  const SizedBox(height: 12),
+                                for (
+                                  var i = 0;
+                                  i < todaysVisits.length;
+                                  i++
+                                ) ...[
+                                  _VisitTile(
+                                    visit: todaysVisits[i],
+                                    isToday: true,
+                                    onRetry: state.retry,
+                                  ),
+                                  if (i != todaysVisits.length - 1)
+                                    const SizedBox(height: 12),
+                                ],
                               ],
-                            ],
-                            if (earlier.isNotEmpty) ...[
-                              _SectionHeader(
-                                title: 'Waiting from earlier',
-                                count: earlier.length,
-                              ),
-                              for (var i = 0; i < earlier.length; i++) ...[
-                                _VisitTile(
-                                  visit: earlier[i],
-                                  isToday: false,
-                                  onRetry: state.retry,
+                              if (earlier.isNotEmpty) ...[
+                                _SectionHeader(
+                                  title: 'Waiting from earlier',
+                                  count: earlier.length,
                                 ),
-                                if (i != earlier.length - 1)
-                                  const SizedBox(height: 12),
+                                for (var i = 0; i < earlier.length; i++) ...[
+                                  _VisitTile(
+                                    visit: earlier[i],
+                                    isToday: false,
+                                    onRetry: state.retry,
+                                  ),
+                                  if (i != earlier.length - 1)
+                                    const SizedBox(height: 12),
+                                ],
                               ],
                             ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+          ),
         ),
       );
     },
@@ -219,16 +233,24 @@ class _SyncControlPanel extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(44),
                     ),
-                    icon: syncing
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: theme.colorScheme.onPrimary,
+                    icon: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: syncing
+                          ? SizedBox(
+                              key: const ValueKey('syncing-icon'),
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.sync_rounded,
+                              key: ValueKey('sync-icon'),
+                              size: 18,
                             ),
-                          )
-                        : const Icon(Icons.sync_rounded, size: 18),
+                    ),
                     label: Text(syncing ? 'Syncing…' : 'Sync now'),
                   ),
                 ),
@@ -522,6 +544,7 @@ class _VisitTile extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 8),
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
                   child: _StatusChip(
@@ -531,8 +554,8 @@ class _VisitTile extends StatelessWidget {
                     bg: syncBg,
                   ),
                 ),
-                const Spacer(),
-                if (visit.syncStatus == SyncStatus.failed)
+                if (visit.syncStatus == SyncStatus.failed) ...[
+                  const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: () => onRetry(visit.id),
                     style: TextButton.styleFrom(
@@ -547,6 +570,7 @@ class _VisitTile extends StatelessWidget {
                     icon: const Icon(Icons.refresh_rounded, size: 16),
                     label: const Text('Retry'),
                   ),
+                ],
               ],
             ),
           ],
@@ -644,7 +668,11 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
+  const _ErrorState({
+    super.key,
+    required this.message,
+    required this.onRetry,
+  });
 
   final String message;
   final VoidCallback onRetry;
